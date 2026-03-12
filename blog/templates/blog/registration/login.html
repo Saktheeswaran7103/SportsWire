@@ -1,0 +1,52 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login – SportsBlog</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'blog/css/style.css' %}">
+</head>
+<body class="auth-page">
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-brand"><a href="/" style="text-decoration:none;color:inherit;">SPORTS<span class="brand-accent">WIRE</span></a></div>
+    <h2 class="auth-title">Welcome Back</h2>
+    <p class="auth-subtitle">Sign in to access your sports feed</p>
+    {% if form.non_field_errors %}
+    <div style="background:rgba(224,62,62,0.1);border:1px solid rgba(224,62,62,0.3);border-radius:6px;padding:10px 14px;color:#e03e3e;font-size:0.85rem;margin-bottom:16px;">
+      {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+    <form method="POST" class="auth-form">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="auth-field">
+        <label>{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn-auth">Sign In <i class="fas fa-arrow-right"></i></button>
+    </form>
+    <p class="auth-switch">No account? <a href="{% url 'blog:signup' %}">Create one</a></p>
+  </div>
+  <div class="auth-bg-text">SPORTS</div>
+  <button onclick="toggleTheme()" id="authThemeBtn"
+    style="position:fixed;top:20px;right:20px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);color:#fff;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:1rem;">
+    &#9728;&#65039;
+  </button>
+</div>
+<script>
+let theme = localStorage.getItem('theme') || 'dark';
+document.documentElement.setAttribute('data-theme', theme);
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('theme', theme);
+}
+</script>
+</body>
+</html>

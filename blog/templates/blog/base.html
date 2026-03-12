@@ -1,0 +1,276 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SportsBlog{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'blog/css/style.css' %}">
+</head>
+<body>
+
+<!-- READING PROGRESS -->
+<div id="reading-progress"></div>
+
+<!-- BREAKING NEWS TICKER -->
+{% if breaking_news %}
+<div class="breaking-ticker">
+  <span class="ticker-label"><i class="fas fa-bolt"></i> BREAKING</span>
+  <div class="ticker-wrap">
+    <div class="ticker-move">
+      {% for news in breaking_news %}
+        <span class="ticker-item"><a href="{% url 'blog:post_detail' news.pk %}">{{ news.title }}</a></span>
+        <span class="ticker-sep">&bull;</span>
+      {% endfor %}
+      {% for news in breaking_news %}
+        <span class="ticker-item"><a href="{% url 'blog:post_detail' news.pk %}">{{ news.title }}</a></span>
+        <span class="ticker-sep">&bull;</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- NAVBAR -->
+<nav class="main-navbar">
+  <div class="container-fluid px-4">
+    <div class="nav-inner">
+
+      <a class="nav-brand" href="{% url 'blog:home' %}">
+        <span class="brand-icon">&#9889;</span>
+        <span class="brand-text">SPORTS<span class="brand-accent">WIRE</span></span>
+      </a>
+
+      {% if user.is_authenticated %}
+      <div class="nav-search">
+        <div class="search-wrapper">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" id="searchInput" class="search-input" placeholder="Search articles..." autocomplete="off">
+          <div id="searchDropdown" class="search-dropdown"></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeToggle" title="Toggle theme">
+          <i class="fas fa-moon" id="themeIcon"></i>
+        </button>
+
+        {% if user.is_authenticated %}
+          <a href="{% url 'blog:bookmarks' %}" class="icon-btn" title="My Bookmarks">
+            <i class="fas fa-bookmark"></i>
+          </a>
+          <a href="{% url 'blog:post_create' %}" class="btn-new-post">
+            <i class="fas fa-plus"></i> New Post
+          </a>
+          <div class="user-menu">
+            <button class="user-avatar">{{ user.username|slice:":2"|upper }}</button>
+            <div class="user-dropdown">
+              <div class="user-dropdown-header">
+                <strong>{{ user.username }}</strong>
+                <small>Logged in</small>
+              </div>
+              <form method="post" action="{% url 'blog:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item-btn">
+                  <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <a href="{% url 'blog:login' %}" class="btn-nav-outline">Login</a>
+          <a href="{% url 'blog:signup' %}" class="btn-nav-solid">Sign Up</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if categories and user.is_authenticated %}
+    <div class="category-nav">
+      <a href="{% url 'blog:post_list' %}"
+         class="cat-link {% if request.resolver_match.url_name == 'post_list' %}active{% endif %}">All</a>
+      {% for cat in categories %}
+      <a href="{% url 'blog:post_by_category' cat.name %}" class="cat-link
+         {% if request.resolver_match.kwargs.name == cat.name %}active{% endif %}">
+        {{ cat.icon }} {{ cat.name }}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- TOAST -->
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- MAIN -->
+<main class="main-content">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- NEWSLETTER -->
+<section class="newsletter-section">
+  <div class="container">
+    <div class="newsletter-card">
+      <div class="newsletter-icon">&#128140;</div>
+      <h3>Stay in the Game</h3>
+      <p>Get the latest sports news delivered straight to your inbox</p>
+      <div class="newsletter-form">
+        <input type="email" id="newsletterEmail" placeholder="Enter your email...">
+        <button onclick="subscribeNewsletter()" class="btn-subscribe">Subscribe</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="brand-text">SPORTS<span class="brand-accent">WIRE</span></span>
+        <p>Your #1 source for sports news, match insights, and exclusive stories.</p>
+        <div class="social-links">
+          <a href="#" class="social-btn"><i class="fab fa-twitter"></i></a>
+          <a href="#" class="social-btn"><i class="fab fa-instagram"></i></a>
+          <a href="#" class="social-btn"><i class="fab fa-facebook"></i></a>
+          <a href="#" class="social-btn"><i class="fab fa-youtube"></i></a>
+        </div>
+      </div>
+      <div class="footer-links">
+        <h5>Categories</h5>
+        {% for cat in categories %}
+        <a href="{% url 'blog:post_by_category' cat.name %}">{{ cat.icon }} {{ cat.name }}</a>
+        {% endfor %}
+      </div>
+      <div class="footer-links">
+        <h5>Quick Links</h5>
+        <a href="{% url 'blog:home' %}">Home</a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'blog:post_list' %}">Feed</a>
+        <a href="{% url 'blog:post_create' %}">Write Article</a>
+        <a href="{% url 'blog:bookmarks' %}">My Bookmarks</a>
+        {% else %}
+        <a href="{% url 'blog:login' %}">Login</a>
+        <a href="{% url 'blog:signup' %}">Sign Up</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2025 SportsBlog. Built with &#10084;&#65039; for sports fans.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Reading progress
+window.addEventListener('scroll', () => {
+  const prog = document.getElementById('reading-progress');
+  if (!prog) return;
+  const max = document.body.scrollHeight - window.innerHeight;
+  prog.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+});
+
+// Theme
+const html = document.documentElement;
+let theme = localStorage.getItem('theme') || 'dark';
+html.setAttribute('data-theme', theme);
+
+function updateIcon() {
+  const ic = document.getElementById('themeIcon');
+  if (ic) ic.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+}
+updateIcon();
+
+const themeToggle = document.getElementById('themeToggle');
+if (themeToggle) {
+  themeToggle.addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    updateIcon();
+  });
+}
+
+// Search autocomplete
+const searchInput = document.getElementById('searchInput');
+const searchDropdown = document.getElementById('searchDropdown');
+let st;
+if (searchInput) {
+  searchInput.addEventListener('input', () => {
+    clearTimeout(st);
+    const q = searchInput.value.trim();
+    if (q.length < 2) { searchDropdown.style.display = 'none'; return; }
+    st = setTimeout(() => {
+      fetch('/search/autocomplete/?q=' + encodeURIComponent(q))
+        .then(r => r.json())
+        .then(data => {
+          if (!data.results.length) { searchDropdown.style.display = 'none'; return; }
+          searchDropdown.innerHTML = data.results.map(p =>
+            `<a href="/post/${p.id}/" class="search-result-item">${p.title}</a>`
+          ).join('');
+          searchDropdown.style.display = 'block';
+        });
+    }, 300);
+  });
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      window.location.href = '/feed/?q=' + encodeURIComponent(searchInput.value);
+    }
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-wrapper')) searchDropdown.style.display = 'none';
+  });
+}
+
+// User menu
+const userMenu = document.querySelector('.user-menu');
+if (userMenu) {
+  userMenu.addEventListener('click', e => {
+    e.stopPropagation();
+    userMenu.querySelector('.user-dropdown').classList.toggle('show');
+  });
+  document.addEventListener('click', () => {
+    userMenu.querySelector('.user-dropdown')?.classList.remove('show');
+  });
+}
+
+// Toast
+function showToast(msg, type) {
+  type = type || 'success';
+  const t = document.createElement('div');
+  t.className = 'toast-msg toast-' + type;
+  t.innerHTML = '<i class="fas fa-' + (type === 'success' ? 'check-circle' : 'exclamation-circle') + '"></i> ' + msg;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3000);
+}
+
+// CSRF
+function getCookie(name) {
+  const v = '; ' + document.cookie;
+  const p = v.split('; ' + name + '=');
+  if (p.length === 2) return p.pop().split(';').shift();
+}
+
+// Newsletter
+function subscribeNewsletter() {
+  const email = document.getElementById('newsletterEmail').value.trim();
+  if (!email) { showToast('Please enter a valid email', 'error'); return; }
+  fetch('/newsletter/subscribe/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': getCookie('csrftoken') },
+    body: 'email=' + encodeURIComponent(email)
+  }).then(r => r.json()).then(d => {
+    showToast(d.message, d.status === 'ok' ? 'success' : 'error');
+    if (d.status === 'ok') document.getElementById('newsletterEmail').value = '';
+  });
+}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

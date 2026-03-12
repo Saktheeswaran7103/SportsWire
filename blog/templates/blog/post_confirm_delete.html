@@ -1,0 +1,26 @@
+{% extends "blog/base.html" %}
+{% block title %}Delete Article – SportsBlog{% endblock %}
+{% block content %}
+<div class="container" style="max-width:500px;margin:80px auto;padding:0 16px;text-align:center;">
+  <div style="background:var(--surface);border:1px solid rgba(224,62,62,.3);border-radius:16px;padding:40px 32px;">
+    <div style="font-size:4rem;margin-bottom:16px;">&#128465;&#65039;</div>
+    <h2 style="font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:2px;margin-bottom:8px;">Delete Article?</h2>
+    <p style="color:var(--text-muted);margin-bottom:8px;font-size:.95rem;">You are about to permanently delete:</p>
+    <p style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:28px;">"{{ object.title }}"</p>
+    <p style="color:#e03e3e;font-size:.85rem;margin-bottom:28px;">&#9888;&#65039; This action cannot be undone.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <a href="{% url 'blog:post_detail' object.pk %}"
+         style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:12px 28px;border-radius:8px;font-weight:600;text-decoration:none;">
+        <i class="fas fa-arrow-left"></i> Cancel
+      </a>
+      <form method="POST">
+        {% csrf_token %}
+        <button type="submit"
+          style="background:#e03e3e;color:#fff;border:none;padding:12px 28px;border-radius:8px;font-weight:700;cursor:pointer;font-size:.95rem;">
+          <i class="fas fa-trash-alt"></i> Yes, Delete It
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

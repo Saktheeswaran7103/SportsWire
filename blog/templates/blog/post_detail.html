@@ -1,0 +1,269 @@
+{% extends "blog/base.html" %}
+{% block title %}{{ post.title }} – SportsBlog{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+  <div class="detail-layout">
+
+    <article class="article-main">
+
+      <!-- Breadcrumb -->
+      <nav class="breadcrumb-nav">
+        <a href="{% url 'blog:post_list' %}">Feed</a>
+        <i class="fas fa-chevron-right"></i>
+        {% if post.category %}
+          <a href="{% url 'blog:post_by_category' post.category.name %}">{{ post.category.name }}</a>
+          <i class="fas fa-chevron-right"></i>
+        {% endif %}
+        <span>{{ post.title|truncatewords:5 }}</span>
+      </nav>
+
+      <!-- Category + CRUD bar -->
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+        <div>
+          {% if post.category %}
+          <span class="article-category-tag">{{ post.category.icon }} {{ post.category.name }}</span>
+          {% endif %}
+          {% if post.is_breaking %}
+          <span style="background:#e03e3e;color:#fff;padding:4px 12px;border-radius:999px;font-size:.75rem;font-weight:700;margin-left:6px;">&#128308; BREAKING</span>
+          {% endif %}
+        </div>
+
+        {% if is_owner %}
+        <div style="display:flex;gap:8px;">
+          <a href="{% url 'blog:post_edit' post.pk %}"
+             style="display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 16px;border-radius:8px;font-size:.82rem;font-weight:600;text-decoration:none;transition:all .2s;">
+            <i class="fas fa-edit" style="color:#f0a500;"></i> Edit
+          </a>
+          <button onclick="confirmDelete()"
+             style="display:inline-flex;align-items:center;gap:6px;background:rgba(224,62,62,.1);border:1px solid rgba(224,62,62,.3);color:#e03e3e;padding:7px 16px;border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;">
+            <i class="fas fa-trash-alt"></i> Delete
+          </button>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Title -->
+      <h1 class="article-title">{{ post.title }}</h1>
+
+      <!-- Meta row -->
+      <div class="article-meta-row">
+        <div class="author-chip">
+          <div class="author-avatar">{{ post.author.username|slice:":2"|upper }}</div>
+          <div>
+            <strong>{{ post.author.username }}</strong>
+            <small>{{ post.created_at|date:"F d, Y" }}</small>
+          </div>
+        </div>
+        <div class="article-meta-stats">
+          <span><i class="fas fa-clock"></i> {{ post.reading_time }} min read</span>
+          <span><i class="fas fa-eye"></i> {{ post.views_count }}</span>
+          <span><i class="fas fa-comment"></i> {{ post.comments.count }}</span>
+        </div>
+      </div>
+
+      <!-- Featured Image — always show if uploaded -->
+      {% if post.featured_image %}
+      <div class="article-featured-img">
+        <img src="{{ post.featured_image.url }}"
+             alt="{{ post.title }}"
+             onerror="this.parentElement.style.display='none'"
+             style="width:100%;max-height:480px;object-fit:cover;border-radius:12px;">
+      </div>
+      {% endif %}
+
+      <!-- Content -->
+      <div class="article-body">{{ post.content|linebreaks }}</div>
+
+      <!-- Action bar -->
+      <div class="article-actions">
+        <button class="action-btn {% if user_liked %}active{% endif %}" id="likeBtn"
+                onclick="doLike({{ post.pk }})">
+          <i class="{% if user_liked %}fas{% else %}far{% endif %} fa-heart"></i>
+          <span id="likeCount">{{ like_count }}</span>
+          <span id="likeLabel">{{ user_liked|yesno:"Liked,Like" }}</span>
+        </button>
+
+        <button class="action-btn {% if user_bookmarked %}active{% endif %}" id="bmBtn"
+                onclick="doBookmark({{ post.pk }})">
+          <i class="{% if user_bookmarked %}fas{% else %}far{% endif %} fa-bookmark"></i>
+          <span id="bmLabel">{{ user_bookmarked|yesno:"Saved,Save" }}</span>
+        </button>
+
+        <div class="share-group">
+          <span class="share-label"><i class="fas fa-share-alt"></i> Share</span>
+          <a href="https://twitter.com/intent/tweet?text={{ post.title|urlencode }}&url={{ request.build_absolute_uri }}"
+             target="_blank" class="share-btn twitter"><i class="fab fa-twitter"></i></a>
+          <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri }}"
+             target="_blank" class="share-btn facebook"><i class="fab fa-facebook"></i></a>
+          <a href="https://api.whatsapp.com/send?text={{ post.title|urlencode }}%20{{ request.build_absolute_uri }}"
+             target="_blank" class="share-btn whatsapp"><i class="fab fa-whatsapp"></i></a>
+          <button onclick="copyLink()" class="share-btn copy-link"><i class="fas fa-link"></i></button>
+        </div>
+      </div>
+
+      <!-- Comments -->
+      <section class="comments-section">
+        <h3 class="comments-title"><i class="fas fa-comments"></i> Comments ({{ post.comments.count }})</h3>
+
+        <div class="comment-form-card">
+          <div class="comment-form-header">
+            <div class="author-avatar sm">{{ user.username|slice:":2"|upper }}</div>
+            <strong>{{ user.username }}</strong>
+          </div>
+          <form method="POST">
+            {% csrf_token %}
+            {{ comment_form.body }}
+            <div class="comment-form-footer">
+              <button type="submit" class="btn-comment-submit">
+                <i class="fas fa-paper-plane"></i> Post Comment
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="comments-list">
+          {% for comment in post.comments.all %}
+          <div class="comment-card">
+            <div class="comment-header">
+              <div class="author-avatar sm">{{ comment.user.username|slice:":2"|upper }}</div>
+              <div>
+                <strong>{{ comment.user.username }}</strong>
+                <small>{{ comment.created_at|date:"M d, Y" }}</small>
+              </div>
+            </div>
+            <p class="comment-body">{{ comment.body }}</p>
+          </div>
+          {% empty %}
+          <div class="no-comments">
+            <i class="far fa-comment-dots"></i>
+            <p>Be the first to comment!</p>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </article>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      {% if related_posts %}
+      <div class="sidebar-widget">
+        <h4 class="widget-title"><i class="fas fa-link"></i> Related</h4>
+        {% for rp in related_posts %}
+        <div class="related-card">
+          {% if rp.featured_image %}
+          <img src="{{ rp.featured_image.url }}" alt="{{ rp.title }}"
+               onerror="this.style.display='none'" style="width:60px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+          {% else %}
+          <div class="related-placeholder">{% if rp.category %}{{ rp.category.icon }}{% else %}&#127941;{% endif %}</div>
+          {% endif %}
+          <div class="related-info">
+            <a href="{% url 'blog:post_detail' rp.pk %}">{{ rp.title|truncatewords:8 }}</a>
+            <small>{{ rp.created_at|date:"M d" }}</small>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="sidebar-widget stats-widget">
+        <h4 class="widget-title"><i class="fas fa-chart-bar"></i> Stats</h4>
+        <div class="stats-grid">
+          <div class="stat-box"><strong>{{ post.views_count }}</strong><span>Views</span></div>
+          <div class="stat-box"><strong id="sbLikes">{{ like_count }}</strong><span>Likes</span></div>
+          <div class="stat-box"><strong>{{ post.comments.count }}</strong><span>Comments</span></div>
+          <div class="stat-box"><strong>{{ post.reading_time }}m</strong><span>Read</span></div>
+        </div>
+      </div>
+
+      {% if is_owner %}
+      <div class="sidebar-widget">
+        <h4 class="widget-title"><i class="fas fa-cog"></i> Manage Post</h4>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <a href="{% url 'blog:post_edit' post.pk %}"
+             style="display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-size:.85rem;font-weight:600;text-decoration:none;">
+            <i class="fas fa-edit" style="color:#f0a500;"></i> Edit Article
+          </a>
+          <button onclick="confirmDelete()"
+             style="display:flex;align-items:center;gap:8px;background:rgba(224,62,62,.1);border:1px solid rgba(224,62,62,.3);color:#e03e3e;padding:10px 14px;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;width:100%;">
+            <i class="fas fa-trash-alt"></i> Delete Article
+          </button>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="sidebar-widget">
+        <a href="{% url 'blog:post_list' %}" class="btn-back">
+          <i class="fas fa-arrow-left"></i> Back to Feed
+        </a>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+{% if is_owner %}
+<div id="deleteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;max-width:420px;width:90%;text-align:center;">
+    <div style="font-size:3rem;margin-bottom:12px;">&#128465;&#65039;</div>
+    <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:2px;margin-bottom:8px;">Delete Article?</h3>
+    <p style="color:var(--text-muted);margin-bottom:24px;">This action cannot be undone. The article <strong>"{{ post.title|truncatewords:6 }}"</strong> will be permanently deleted.</p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button onclick="closeModal()"
+        style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 24px;border-radius:8px;cursor:pointer;font-weight:600;">
+        Cancel
+      </button>
+      <form method="POST" action="{% url 'blog:post_delete' post.pk %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit"
+          style="background:#e03e3e;color:#fff;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-weight:600;">
+          <i class="fas fa-trash-alt"></i> Yes, Delete
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function doLike(id) {
+  fetch('/post/' + id + '/like/', {
+    method: 'POST', headers: { 'X-CSRFToken': getCookie('csrftoken') }
+  }).then(r => r.json()).then(d => {
+    const btn = document.getElementById('likeBtn');
+    btn.querySelector('i').className = d.liked ? 'fas fa-heart' : 'far fa-heart';
+    document.getElementById('likeCount').textContent = d.count;
+    document.getElementById('sbLikes').textContent   = d.count;
+    document.getElementById('likeLabel').textContent = d.liked ? 'Liked' : 'Like';
+    btn.classList.toggle('active', d.liked);
+    showToast(d.liked ? '❤️ Liked!' : 'Like removed');
+  });
+}
+function doBookmark(id) {
+  fetch('/post/' + id + '/bookmark/', {
+    method: 'POST', headers: { 'X-CSRFToken': getCookie('csrftoken') }
+  }).then(r => r.json()).then(d => {
+    const btn = document.getElementById('bmBtn');
+    btn.querySelector('i').className = d.bookmarked ? 'fas fa-bookmark' : 'far fa-bookmark';
+    document.getElementById('bmLabel').textContent = d.bookmarked ? 'Saved' : 'Save';
+    btn.classList.toggle('active', d.bookmarked);
+    showToast(d.bookmarked ? '🔖 Bookmarked!' : 'Removed from bookmarks');
+  });
+}
+function copyLink() {
+  navigator.clipboard.writeText(window.location.href).then(() => showToast('🔗 Link copied!'));
+}
+function confirmDelete() {
+  const m = document.getElementById('deleteModal');
+  m.style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('deleteModal').style.display = 'none';
+}
+document.getElementById('deleteModal')?.addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+{% endblock %}
